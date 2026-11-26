@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<link rel="manifest" href="manifest.webmanifest">
+<title>دفتر نسیه مغازه</title>
+<style>
+:root{--bg:#f3f5f9;--card:#fff;--ink:#172033;--muted:#718096;--blue:#2563eb;--green:#059669;--red:#dc2626;--line:#e5eaf1}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif}
+header{background:#101827;color:white;padding:22px 16px 18px;border-radius:0 0 22px 22px}
+header h1{font-size:21px;margin:0 0 6px}header p{margin:0;color:#cbd5e1;font-size:12px}
+main{max-width:760px;margin:auto;padding:14px 13px 40px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:-2px}
+.stat,.panel,.customer{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:14px}
+.stat small{display:block;color:var(--muted);font-size:12px;margin-bottom:8px}.stat strong{font-size:19px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+button,.filebtn{border:0;border-radius:11px;padding:12px 14px;font:inherit;font-size:13px;cursor:pointer;background:var(--blue);color:white}
+button.secondary,.filebtn{background:#e8eefc;color:#1d4ed8}button.danger{background:#fee2e2;color:#b91c1c}button.green{background:#d1fae5;color:#047857}
+input,select,textarea{width:100%;padding:12px;border:1px solid #d8dee8;border-radius:10px;font:inherit;font-size:14px;background:white;color:var(--ink);margin-top:6px}
+label{display:block;font-size:12px;color:#475569;margin:10px 0}
+h2{font-size:16px;margin:0 0 12px}.muted{color:var(--muted);font-size:12px}
+.customer{margin:10px 0;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.customer h3{font-size:15px;margin:0 0 6px}.customer .amount{font-weight:bold;white-space:nowrap}
+.customer .meta{font-size:11px;color:var(--muted)}
+.customer button{padding:8px 10px;margin-top:8px;font-size:11px}
+.hidden{display:none!important}.row{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.form-actions{display:flex;gap:8px;margin-top:12px}.form-actions button{flex:1}
+#history{margin-top:12px}.tx{padding:10px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;font-size:12px}
+.tx:last-child{border:0}.positive{color:var(--green)}.negative{color:var(--red)}
+.notice{background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;border-radius:12px;padding:11px;font-size:11px;line-height:1.9;margin:12px 0}
+footer{text-align:center;color:#94a3b8;font-size:10px;margin:25px 0}
+</style>
+</head>
+<body>
+<header><h1>دفتر نسیه مغازه</h1><p>ثبت بدهی، دریافت وجه و پیگیری حساب مشتری‌ها</p></header>
+<main>
+<section class="stats">
+ <div class="stat"><small>مجموع مانده بدهی‌ها</small><strong id="totalDebt">۰ تومان</strong></div>
+ <div class="stat"><small>تعداد مشتریان بدهکار</small><strong id="debtors">۰ نفر</strong></div>
+</section>
+<div class="actions">
+ <button id="addBtn">＋ مشتری جدید</button>
+ <button class="secondary" id="backupBtn">دریافت نسخه پشتیبان</button>
+ <label class="filebtn" style="margin:0">بازیابی پشتیبان<input id="restoreInput" type="file" accept="application/json" class="hidden"></label>
+</div>
+<div class="notice">اطلاعات فعلاً فقط روی همین دستگاه ذخیره می‌شود. پاک‌کردن داده‌های مرورگر یا عوض‌کردن گوشی ممکن است اطلاعات را حذف کند؛ مرتب نسخه پشتیبان بگیرید.</div>
+
+<section id="formPanel" class="panel hidden">
+ <h2 id="formTitle">ثبت مشتری</h2>
+ <label>نام مشتری<input id="name" maxlength="80" placeholder="مثلاً علی رضایی"></label>
+ <div class="row">
+  <label>شماره تماس (اختیاری)<input id="phone" inputmode="tel" maxlength="30" placeholder="09..."></label>
+  <label>مانده اولیه بدهی (تومان)<input id="initial" type="number" min="0" step="1" value="0"></label>
+ </div>
+ <label>توضیحات (اختیاری)<textarea id="notes" rows="2" maxlength="500" placeholder="مثلاً خرید روزانه"></textarea></label>
+ <div class="form-actions"><button id="saveCustomer">ذخیره مشتری</button><button class="secondary" id="cancelForm">انصراف</button></div>
+</section>
+
+<section id="detailPanel" class="panel hidden" style="margin-top:12px">
+ <h2 id="detailName">پرونده مشتری</h2><div class="muted" id="detailInfo"></div>
+ <div style="font-size:13px;margin:12px 0">مانده حساب: <strong id="detailBalance"></strong></div>
+ <div class="row">
+  <label>مبلغ (تومان)<input id="txAmount" type="number" min="1" step="1" placeholder="مثلاً 50000"></label>
+  <label>نوع عملیات<select id="txType"><option value="debt">ثبت نسیه / افزایش بدهی</option><option value="payment">ثبت پرداخت مشتری</option></select></label>
+ </div>
+ <label>توضیح تراکنش (اختیاری)<input id="txNote" maxlength="200" placeholder="مثلاً خرید برنج / پرداخت نقدی"></label>
+ <button id="addTx" style="width:100%;margin-top:8px">ثبت تراکنش</button>
+ <div id="history"><h2 style="margin-top:18px">تاریخچه حساب</h2><div id="txList"></div></div>
+ <div class="actions"><button class="secondary" id="editCustomer">ویرایش مشتری</button><button class="danger" id="deleteCustomer">حذف مشتری</button><button class="secondary" id="closeDetail">بستن پرونده</button></div>
+</section>
+
+<section style="margin-top:18px">
+ <h2>فهرست مشتریان</h2>
+ <input id="search" placeholder="جست‌وجوی نام یا شماره تماس...">
+ <div class="row" style="margin-top:5px">
+  <select id="filter"><option value="all">همه مشتریان</option><option value="debt">فقط بدهکارها</option><option value="clear">تسویه‌شده‌ها</option></select>
+  <select id="sort"><option value="name">مرتب‌سازی: نام</option><option value="high">بیشترین بدهی</option><option value="recent">جدیدترین</option></select>
+ </div>
+ <div id="customers"></div>
+</section>
+<footer>دفتر نسیه مغازه · نسخه آفلاین</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const KEY='daftar_nesi_v1';
+let db=loadDB(), editingId=null, activeId=null;
+function loadDB(){try{const x=JSON.parse(localStorage.getItem(KEY));return x&&Array.isArray(x.customers)?x:{customers:[]}}catch{return {customers:[]}}}
+function persist(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+function money(n){return Math.round(n).toLocaleString('fa-IR')+' تومان'}
+function balance(c){return c.transactions.reduce((s,t)=>s+(t.type==='debt'?t.amount:-t.amount),c.initial||0)}
+function dateNow(){return new Date().toLocaleString('fa-IR')}
+function render(){
+ const debtors=db.customers.filter(c=>balance(c)>0);
+ $('totalDebt').textContent=money(debtors.reduce((s,c)=>s+balance(c),0));
+ $('debtors').textContent=debtors.length.toLocaleString('fa-IR')+' نفر';
+ const q=$('search').value.trim().toLowerCase(), f=$('filter').value, sort=$('sort').value;
+ let arr=db.customers.filter(c=>(c.name+' '+(c.phone||'')).toLowerCase().includes(q));
+ if(f==='debt')arr=arr.filter(c=>balance(c)>0);if(f==='clear')arr=arr.filter(c=>balance(c)<=0);
+ if(sort==='high')arr.sort((a,b)=>balance(b)-balance(a));else if(sort==='recent')arr.sort((a,b)=>b.created-a.created);else arr.sort((a,b)=>a.name.localeCompare(b.name,'fa'));
+ $('customers').innerHTML=arr.length?'':'<p class="muted" style="text-align:center;padding:20px">مشتری‌ای پیدا نشد. از دکمه «مشتری جدید» استفاده کنید.</p>';
+ arr.forEach(c=>{
+  const el=document.createElement('div');el.className='customer';
+  const left=document.createElement('div'),right=document.createElement('div');
+  const h=document.createElement('h3');h.textContent=c.name;
+  const m=document.createElement('div');m.className='meta';m.textContent=(c.phone||'بدون شماره')+' · '+(balance(c)<=0?'تسویه شده':'بدهکار');
+  left.append(h,m);
+  const a=document.createElement('div');a.className='amount';a.textContent=money(balance(c));right.append(a);
+  const b=document.createElement('button');b.className='secondary';b.textContent='مشاهده پرونده';b.onclick=()=>showDetail(c.id);right.append(b);
+  el.append(left,right);$('customers').append(el);
+ });
+ if(activeId){const c=db.customers.find(x=>x.id===activeId);if(c)renderDetail(c);else{$('detailPanel').classList.add('hidden');activeId=null}}
+}
+function showForm(c=null){
+ editingId=c?c.id:null;$('formTitle').textContent=c?'ویرایش مشتری':'ثبت مشتری جدید';
+ $('name').value=c?.name||'';$('phone').value=c?.phone||'';$('initial').value=c?.initial??0;$('notes').value=c?.notes||'';
+ $('formPanel').classList.remove('hidden');$('formPanel').scrollIntoView({behavior:'smooth',block:'center'});
+}
+$('addBtn').onclick=()=>showForm();$('cancelForm').onclick=()=>{$('formPanel').classList.add('hidden');editingId=null};
+$('saveCustomer').onclick=()=>{
+ const name=$('name').value.trim(), initial=Number($('initial').value);
+ if(!name){alert('نام مشتری را وارد کنید.');return}
+ if(!Number.isFinite(initial)||initial<0){alert('مبلغ اولیه معتبر نیست.');return}
+ if(editingId){const c=db.customers.find(x=>x.id===editingId);if(!c)return;c.name=name;c.phone=$('phone').value.trim();c.notes=$('notes').value.trim();c.initial=initial}
+ else db.customers.push({id:uid(),name,phone:$('phone').value.trim(),notes:$('notes').value.trim(),initial,created:Date.now(),transactions:[]});
+ $('formPanel').classList.add('hidden');editingId=null;persist();
+};
+function showDetail(id){activeId=id;$('detailPanel').classList.remove('hidden');const c=db.customers.find(x=>x.id===id);renderDetail(c);$('detailPanel').scrollIntoView({behavior:'smooth',block:'start'})}
+function renderDetail(c){
+ $('detailName').textContent=c.name;$('detailInfo').textContent=(c.phone||'بدون شماره')+(c.notes?' · '+c.notes:'');
+ $('detailBalance').textContent=money(balance(c));
+ $('txList').innerHTML='';
+ if(!c.transactions.length){$('txList').innerHTML='<p class="muted">هنوز تراکنشی ثبت نشده است.</p>';return}
+ [...c.transactions].reverse().forEach(t=>{
+  const row=document.createElement('div');row.className='tx';
+  const info=document.createElement('div'),amt=document.createElement('strong');
+  info.textContent=(t.type==='debt'?'نسیه / افزایش بدهی':'پرداخت مشتری')+' · '+t.date+(t.note?' · '+t.note:'');
+  amt.className=t.type==='debt'?'negative':'positive';amt.textContent=(t.type==='debt'?'+':'−')+money(t.amount);
+  row.append(info,amt);
+  const del=document.createElement('button');del.className='danger';del.textContent='حذف';del.style.padding='6px 8px';del.onclick=()=>{if(confirm('این تراکنش حذف شود؟')){c.transactions=c.transactions.filter(x=>x.id!==t.id);persist()}};
+  row.append(del);$('txList').append(row);
+ });
+}
+$('addTx').onclick=()=>{
+ const c=db.customers.find(x=>x.id===activeId),amount=Number($('txAmount').value);
+ if(!c)return;if(!Number.isFinite(amount)||amount<=0){alert('مبلغ معتبر و بزرگ‌تر از صفر وارد کنید.');return}
+ c.transactions.push({id:uid(),type:$('txType').value,amount,note:$('txNote').value.trim(),date:dateNow()});
+ $('txAmount').value='';$('txNote').value='';persist();
+};
+$('editCustomer').onclick=()=>{const c=db.customers.find(x=>x.id===activeId);if(c)showForm(c)};
+$('deleteCustomer').onclick=()=>{const c=db.customers.find(x=>x.id===activeId);if(c&&confirm('تمام اطلاعات و تاریخچه این مشتری برای همیشه از این دستگاه حذف شود؟')){db.customers=db.customers.filter(x=>x.id!==activeId);activeId=null;$('detailPanel').classList.add('hidden');persist()}};
+$('closeDetail').onclick=()=>{$('detailPanel').classList.add('hidden');activeId=null};
+$('search').oninput=render;$('filter').onchange=render;$('sort').onchange=render;
+$('backupBtn').onclick=()=>{
+ const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='poshtiban-daftar-nesi-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(url);
+};
+$('restoreInput').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{const data=JSON.parse(await file.text());if(!data||!Array.isArray(data.customers))throw Error();
+ if(confirm('بازیابی، اطلاعات فعلی این برنامه را با نسخه پشتیبان جایگزین می‌کند. ادامه می‌دهید؟')){db=data;activeId=null;$('detailPanel').classList.add('hidden');persist();alert('نسخه پشتیبان بازیابی شد.')}
+ }catch{alert('فایل پشتیبان معتبر نیست.')}e.target.value='';
+};
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
+render();
+</script>
+</body></html>
